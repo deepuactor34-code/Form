@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Registration</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#101a38,#1769a8);min-height:100vh;color:#172033}
+.wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.card{background:#fff;width:100%;max-width:500px;padding:28px;border-radius:20px;box-shadow:0 18px 50px #0003}
+.tag{color:#1769d2;font-size:12px;font-weight:800;letter-spacing:2px}h1{font-size:27px;margin:12px 0 7px}.sub{color:#718096;font-size:14px;margin:0 0 22px}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 7px}input,select,textarea{width:100%;padding:13px;border:1px solid #d9e1eb;border-radius:10px;font-size:15px;background:#fff;outline:none}input:focus,select:focus,textarea:focus{border-color:#1769d2;box-shadow:0 0 0 3px #1769d21a}textarea{min-height:85px;resize:vertical}
+.consent{display:flex;align-items:flex-start;gap:9px;font-size:13px;font-weight:400;line-height:1.4}.consent input{width:17px;height:17px;margin:0}
+button{border:0;border-radius:10px;padding:14px;font-weight:700;cursor:pointer}#submitBtn{width:100%;margin-top:20px;background:linear-gradient(90deg,#1769d2,#13a4df);color:#fff;font-size:15px}button:disabled{opacity:.6;cursor:not-allowed}#message{margin:14px 0 0;text-align:center;font-size:14px;line-height:1.5}.privacy{font-size:12px;color:#718096;line-height:1.5;margin-top:16px}
+@media(max-width:480px){.card{padding:22px}}
+</style>
+</head>
+<body>
+<div class="wrap"><main class="card">
+  <div class="tag">USER REGISTRATION</div>
+  <h1>Submit Your Details</h1>
+  <p class="sub">Please enter your information carefully.</p>
+  <form id="userForm">
+    <label for="name">Full Name</label><input id="name" type="text" maxlength="80" autocomplete="name" placeholder="Enter your full name" required>
+    <label for="phone">Mobile Number</label><input id="phone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="10-digit mobile number" required>
+    <label for="age">Age</label><input id="age" type="number" min="18" max="100" placeholder="Enter your age" required>
+    <label for="gender">Gender</label><select id="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select>
+    <label for="state">State</label><input id="state" type="text" maxlength="60" placeholder="Enter your state" required>
+    <label for="city">City</label><input id="city" type="text" maxlength="60" placeholder="Enter your city" required>
+    <label for="address">Full Location / Address</label><textarea id="address" maxlength="300" placeholder="Enter your address" required></textarea>
+    <label class="consent"><input id="consent" type="checkbox" required><span>I understand why these details are being collected and agree to submit them.</span></label>
+    <button id="submitBtn" type="submit">SUBMIT DETAILS</button>
+    <p id="message" role="status"></p>
+  </form>
+  <p class="privacy">Only collect information you genuinely need. Explain the purpose and retention period to users before publishing this form.</p>
+</main></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// Replace these values with your Firebase Web App configuration.
+const firebaseConfig = {
+  apiKey: "AIzaSyC7Xl8ADu0lrF8YUG2YilrXxBznKsmQ-2E",
+  authDomain: "appstore-3c6c7.firebaseapp.com",
+  databaseURL: "https://appstore-3c6c7-default-rtdb.firebaseio.com",
+  projectId: "appstore-3c6c7",
+  storageBucket: "appstore-3c6c7.firebasestorage.app",
+  messagingSenderId: "761395083666",
+  appId: "1:761395083666:web:9db37aa95783d334dde94b"
+};
+const form = document.getElementById("userForm");
+const button = document.getElementById("submitBtn");
+const message = document.getElementById("message");
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    message.textContent = "";
+    if (!form.reportValidity()) return;
+
+    const data = {
+      name: document.getElementById("name").value.trim(),
+      phone: document.getElementById("phone").value.trim(),
+      age: Number(document.getElementById("age").value),
+      gender: document.getElementById("gender").value,
+      state: document.getElementById("state").value.trim(),
+      city: document.getElementById("city").value.trim(),
+      address: document.getElementById("address").value.trim(),
+      createdAt: serverTimestamp()
+    };
+
+    if (!/^[6-9][0-9]{9}$/.test(data.phone)) {
+      message.style.color = "#c62828";
+      message.textContent = "Please enter a valid 10-digit Indian mobile number.";
+      return;
+    }
+    if (!Number.isInteger(data.age) || data.age < 18 || data.age > 100) {
+      message.style.color = "#c62828";
+      message.textContent = "Age must be between 18 and 100.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "SUBMITTING...";
+    try {
+      await addDoc(collection(db, "users"), data);
+      message.style.color = "#168451";
+      message.textContent = "Your details were submitted successfully.";
+      form.reset();
+    } catch (error) {
+      console.error(error);
+      message.style.color = "#c62828";
+      message.textContent = "Submission failed. Check Firebase configuration and Firestore rules.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "SUBMIT DETAILS";
+    }
+  });
+} catch (error) {
+  console.error(error);
+  message.style.color = "#c62828";
+  message.textContent = "Firebase setup is incomplete. Add your Firebase configuration in this file.";
+}
+</script>
+</body>
+</html>
